@@ -1,12 +1,6 @@
-name: Nightly Builds
+name: Upstream Multiplatform Nightly (Manual)
 
 on:
-  push:
-    branches:
-      - master
-    tags:
-      - '*'
-      - '!*-preview.*'
   workflow_dispatch:
 
 permissions:

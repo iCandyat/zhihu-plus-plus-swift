@@ -11,3 +11,7 @@ gradle/*.json text eol=lf
 webApp/src/wasmJsMain/resources/nlp/ort/LICENSE -text
 webApp/src/wasmJsMain/resources/nlp/ort/ThirdPartyNotices.txt -text
 webApp/src/wasmJsMain/resources/nlp/offline-nlp-worker.mjs text eol=lf
+*.sh text eol=lf
+*.swift text eol=lf
+*.xcconfig text eol=lf
+*.pbxproj text eol=lf

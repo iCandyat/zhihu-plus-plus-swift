@@ -1,0 +1,118 @@
+name: Build Zhihu++ Swift iOS 27.3 IPA
+
+on:
+  push:
+    branches:
+      - master
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    paths:
+      - 'iosApp/**'
+      - '.github/workflows/ios-swift-ipa.yml'
+  workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: 'Custom Bundle Identifier for unsigned IPA'
+        required: false
+        default: 'com.github.zly2006.zhihu.ios.swift'
+        type: string
+      publish_release:
+        description: 'Publish or update GitHub Release with the built IPA'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-swift-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ipa:
+    name: Build iOS 27.3 Liquid Glass Unsigned IPA (arm64)
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 27.3 (iOS 27.3 SDK)
+        run: |
+          set -euo pipefail
+          if [ -d "/Applications/Xcode_27.3.app" ]; then
+            sudo xcode-select -s "/Applications/Xcode_27.3.app/Contents/Developer"
+          elif [ -d "/Applications/Xcode_27.3.0.app" ]; then
+            sudo xcode-select -s "/Applications/Xcode_27.3.0.app/Contents/Developer"
+          elif [ -d "/Applications/Xcode_27.3_Release_Candidate.app" ]; then
+            sudo xcode-select -s "/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer"
+          fi
+          xcode-select -p
+          xcodebuild -version
+          SDK_VER="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "Selected iPhoneOS SDK: $SDK_VER"
+          echo "sdk_version=$SDK_VER" >> "$GITHUB_ENV"
+
+      - name: Build unsigned arm64 Release IPA
+        env:
+          BUNDLE_ID: ${{ inputs.bundle_id || 'com.github.zly2006.zhihu.ios.swift' }}
+          VERSION_NAME: '1.0.0'
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          chmod +x iosApp/scripts/build-ipa.sh
+          ./iosApp/scripts/build-ipa.sh "$RUNNER_TEMP/ios-ipa-out"
+
+      - name: Verify IPA Payload integrity
+        run: |
+          set -euo pipefail
+          IPA_FILE="$RUNNER_TEMP/ios-ipa-out/ZhihuPlusPlus-Swift-iOS27.3-LiquidGlass-arm64-unsigned.ipa"
+          test -s "$IPA_FILE"
+          unzip -l "$IPA_FILE" | grep -q "Payload/ZhihuPlusPlus.app/ZhihuPlusPlus"
+          unzip -l "$IPA_FILE" | grep -q "Payload/ZhihuPlusPlus.app/Info.plist"
+          {
+            echo "### Zhihu++ Swift iOS 27.3 Liquid Glass IPA"
+            echo "- **Xcode / SDK**: iOS ${{ env.sdk_version }} (\`arm64\`)"
+            echo "- **Bundle ID**: \`${{ inputs.bundle_id || 'com.github.zly2006.zhihu.ios.swift' }}\`"
+            echo "- **SHA-256**:"
+            echo "\`\`\`text"
+            cat "$RUNNER_TEMP/ios-ipa-out/SHA256SUMS.txt"
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZhihuPlusPlus-Swift-iOS27.3-LiquidGlass-IPA
+          path: |
+            ${{ runner.temp }}/ios-ipa-out/*.ipa
+            ${{ runner.temp }}/ios-ipa-out/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Publish to GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG_NAME="${GITHUB_REF_NAME}"
+          if [[ ! "$TAG_NAME" =~ ^v ]]; then
+            TAG_NAME="v1.0.${GITHUB_RUN_NUMBER}-ios27.3"
+          fi
+          NOTES="Zhihu++ Swift 原生 iOS 客户端（Xcode 27.3 / iOS ${{ env.sdk_version }} SDK 编译，原生 Liquid Glass 液态玻璃界面，未签名 IPA，支持 SideStore / AltStore / TrollStore 自签安装）。"
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" \
+              "$RUNNER_TEMP/ios-ipa-out/"*.ipa \
+              "$RUNNER_TEMP/ios-ipa-out/SHA256SUMS.txt" \
+              --clobber
+          else
+            gh release create "$TAG_NAME" \
+              "$RUNNER_TEMP/ios-ipa-out/"*.ipa \
+              "$RUNNER_TEMP/ios-ipa-out/SHA256SUMS.txt" \
+              --title "Zhihu++ Swift $TAG_NAME (iOS 27.3 Liquid Glass)" \
+              --notes "$NOTES"
+          fi

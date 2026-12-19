@@ -1,0 +1,49 @@
+# Zhihu++ Swift — Pure Native iOS 26+ / iOS 27.3 SDK XcodeGen Specification
+name: ZhihuPlusPlus
+options:
+  bundleIdPrefix: com.github.zly2006.zhihu.ios
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: zh-Hans
+  knownRegions:
+    - en
+    - zh-Hans
+    - Base
+  xcodeVersion: "27.3"
+configFiles:
+  Debug: Config.xcconfig
+  Release: Config.xcconfig
+targets:
+  ZhihuPlusPlus:
+    type: application
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: ZhihuPlusPlusApp.swift
+      - path: Sources
+      - path: Assets.xcassets
+      - path: en.lproj
+      - path: zh-Hans.lproj
+      - path: ../LICENSE
+        buildPhase: resources
+    info:
+      path: Info.plist
+    settings:
+      configs:
+        Debug:
+          SWIFT_OPTIMIZATION_LEVEL: "-Onone"
+        Release:
+          SWIFT_OPTIMIZATION_LEVEL: "-O"
+          DEAD_CODE_STRIPPING: YES
+          DEBUG_INFORMATION_FORMAT: "dwarf-with-dsym"
+          DEPLOYMENT_POSTPROCESSING: YES
+          STRIP_INSTALLED_PRODUCT: YES
+schemes:
+  ZhihuPlusPlus:
+    build:
+      targets:
+        ZhihuPlusPlus: all
+    run:
+      config: Debug
+    archive:
+      config: Release
