@@ -345,15 +345,13 @@ final class ZhihuAPIClient {
                 let json = try await requestJSON(urlString: nextURL, asGuest: !isLoggedIn)
                 return Self.parseFeedPage(from: json)
             }
-            async let primaryTask = requestJSON(
-                urlString: "https://api.zhihu.com/topstory/recommend",
-                include: include,
-                asGuest: !isLoggedIn
-            )
             async let hotFallbackTask = try? fetchHotList()
-
             do {
-                let primaryJSON = try await primaryTask
+                let primaryJSON = try await requestJSON(
+                    urlString: "https://api.zhihu.com/topstory/recommend",
+                    include: include,
+                    asGuest: !isLoggedIn
+                )
                 let primaryPage = Self.parseFeedPage(from: primaryJSON)
                 if !primaryPage.items.isEmpty {
                     return primaryPage
