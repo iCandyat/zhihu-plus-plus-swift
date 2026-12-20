@@ -154,7 +154,7 @@ enum HTMLContentParser {
         let ns = html as NSString
         guard let match = regex.firstMatch(in: html, range: NSRange(location: 0, length: ns.length)),
               match.numberOfRanges > 1
-        {
+        else {
             return nil
         }
         let value = ns.substring(with: match.range(at: 1)).trimmingCharacters(in: .whitespacesAndNewlines)
