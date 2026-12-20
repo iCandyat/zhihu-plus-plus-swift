@@ -67,11 +67,7 @@ struct RootTabShellView: View {
         .searchable(text: $searchQuery, prompt: "搜索知乎问答、文章或直达 URL…")
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(settings.minimizeTabBarOnScroll ? .onScrollDown : .never)
-        .tabViewBottomAccessory(isEnabled: speech.hasActiveSession) {
-            SpeechAccessoryBar(speech: speech) { route in
-                openRoute(route)
-            }
-        }
+        .speechBottomAccessory(speech: speech, onTapOpen: openRoute)
         .tint(settings.accentColor)
         .onOpenURL { url in
             if let route = ZhihuRoute.resolve(urlString: url.absoluteString) {
@@ -97,6 +93,24 @@ struct RootTabShellView: View {
 }
 
 extension View {
+    @ViewBuilder
+    func speechBottomAccessory(
+        speech: SpeechPlayerManager,
+        onTapOpen: @escaping (ZhihuRoute) -> Void
+    ) -> some View {
+        if #available(iOS 26.1, *) {
+            self.tabViewBottomAccessory(isEnabled: speech.hasActiveSession) {
+                SpeechAccessoryBar(speech: speech, onTapOpen: onTapOpen)
+            }
+        } else if speech.hasActiveSession {
+            self.tabViewBottomAccessory {
+                SpeechAccessoryBar(speech: speech, onTapOpen: onTapOpen)
+            }
+        } else {
+            self
+        }
+    }
+
     func zhihuRouteDestinations() -> some View {
         navigationDestination(for: ZhihuRoute.self) { route in
             switch route {
